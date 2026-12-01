@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.LogicalTree;
+using Avalonia.Threading;
 
 namespace ThemeX.Helpers;
 
@@ -133,7 +134,20 @@ public static partial class PopupOverlayHelper
 
     private static void OnPopupResourcesChanged(object? sender, ResourcesChangedEventArgs e)
     {
-        if (sender is Popup popup && GetPreferOverlayForBackdrop(popup))
+        if (sender is not Popup popup)
+            return;
+
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (GetPreferOverlayForBackdrop(popup))
+                    UpdatePopupOverlay(popup);
+            });
+            return;
+        }
+
+        if (GetPreferOverlayForBackdrop(popup))
             UpdatePopupOverlay(popup);
     }
 
